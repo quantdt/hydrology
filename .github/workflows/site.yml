@@ -77,7 +77,8 @@ jobs:
       r-version: release
       install-command: >-
         sudo apt-get update -qq &&
-        sudo apt-get install -y -qq libarchive-dev libcurl4-openssl-dev libssl-dev &&
+        sudo apt-get install -y -qq libarchive-dev libcurl4-openssl-dev libssl-dev
+        libgdal-dev libgeos-dev libproj-dev libudunits2-dev &&
         Rscript spikes/shinylive-load/install.R
       build-command: Rscript spikes/shinylive-load/build.R
       site-dir: _site

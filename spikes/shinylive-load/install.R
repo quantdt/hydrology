@@ -9,5 +9,8 @@ options(
     paste(getRversion(), R.version$platform, R.version$arch, R.version$os)
   )
 )
-install.packages("shinylive")
-stopifnot(requireNamespace("shinylive", quietly = TRUE))
+# shinylive itself, and the packages that the apps use. On Linux, the export
+# needs the packages of the apps installed, to find their dependencies.
+pkgs <- c("shinylive", "shiny", "bslib", "ggplot2", "leaflet")
+install.packages(pkgs)
+for (p in pkgs) stopifnot(requireNamespace(p, quietly = TRUE))
