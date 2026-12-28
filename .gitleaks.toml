@@ -22,3 +22,13 @@ regex = '''(?i)[?&](?:api_key|apikey|key|registrationkey|userid|token)=([a-z0-9-
 secretGroup = 1
 entropy = 3.0
 keywords = ["key=", "userid=", "token="]
+
+# Shinylive's own JavaScript bundle (from Posit, copied in by shinylive::export)
+# has code such as `t2.FourKeyMap = t2.TwoKeyMap`, which the built-in
+# generic-api-key rule reports. This exception is only for that rule and only
+# for that file. The federal key rules above still scan the file, and the app
+# code and data (app.json) get all rules.
+[[allowlists]]
+description = "Shinylive bundle: code names that look like keys"
+targetRules = ["generic-api-key"]
+paths = ['''(?:^|/)shinylive/shinylive\.js$''']
