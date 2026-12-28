@@ -2,9 +2,12 @@
 
 Each pair of values gets one result:
   * same: the two values agree to 0.01 cubic feet per second;
+  * both-empty: neither side gives a value, because the record is too short
+    for that percentile on that day (the two methods agree);
   * explained: the values agree after one written rule in RULES;
   * different: no rule explains the difference;
-  * missing: one side has no value.
+  * missing: only one side has a value, so the pair is not compared. The
+    rule column tells why, if a rule in RULES explains it.
 """
 
 import numpy as np
@@ -12,9 +15,16 @@ import pandas as pd
 
 from load.thresholds import PERCENTILES, approved_series
 
+RESULTS = ["same", "both-empty", "explained", "different", "missing"]
 TOLERANCE = 0.01  # cubic feet per second; both sides give values to 2 decimals
 
 RULES = {
+    "too-few-years": (
+        "Neither side gives a value. With the Weibull plotting position, a percentile p needs at least "
+        "100/p - 1 years for the day (for example 19 years for the 5th percentile). The record has fewer years "
+        "for this day."
+    ),
+    "no-usgs-statistics": "USGS publishes no percentiles for this gage, so QDT cannot compare its values.",
     "newer-approved-years": (
         "USGS has fewer years for this day than QDT. USGS calculated its statistics before the "
         "newest values for this day were approved. Without those newest years, the QDT value is the same."
@@ -59,6 +69,11 @@ def judge(table: pd.DataFrame, daily: pd.DataFrame) -> pd.DataFrame:
     table["qdt_value_by_rule"] = np.nan
     missing = table["qdt_value"].isna() | table["usgs_value"].isna()
     table.loc[missing, "result"] = "missing"
+    both = table["qdt_value"].isna() & table["usgs_value"].isna()
+    table.loc[both, "result"] = "both-empty"
+    table.loc[both, "rule"] = "too-few-years"
+    no_usgs = table.groupby("site_no")["usgs_value"].transform(lambda v: v.isna().all())
+    table.loc[missing & ~both & no_usgs, "rule"] = "no-usgs-statistics"
     same = ~missing & ((table["qdt_value"] - table["usgs_value"]).abs() <= TOLERANCE)
     table.loc[same, "result"] = "same"
     candidates = table[(table["result"] == "different") & (table["usgs_count"] < table["qdt_count"])]
@@ -79,8 +94,8 @@ def judge(table: pd.DataFrame, daily: pd.DataFrame) -> pd.DataFrame:
 def summary(judged: pd.DataFrame) -> pd.DataFrame:
     """One row for each gage, with the number of values in each result."""
     counts = judged.pivot_table(index="site_no", columns="result", values="percentile", aggfunc="count", fill_value=0)
-    for column in ["same", "explained", "different", "missing"]:
+    for column in RESULTS:
         if column not in counts.columns:
             counts[column] = 0
-    counts["values"] = counts[["same", "explained", "different", "missing"]].sum(axis=1)
-    return counts[["values", "same", "explained", "different", "missing"]].reset_index()
+    counts["values"] = counts[RESULTS].sum(axis=1)
+    return counts[["values"] + RESULTS].reset_index()

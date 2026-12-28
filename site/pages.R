@@ -50,6 +50,16 @@ write_assets <- function(site_dir) {
   c(sheets, "assets/site.css")
 }
 
+# A link to the explorer (a live demo) opens in a new browser tab, with hidden
+# text for screen readers and an icon that shows the new tab (QDT design rule).
+ext_icon <- function() {
+  htmltools::HTML('<svg class="ext" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>')
+}
+new_tab_link <- function(href, text, ...) {
+  tags$a(href = href, target = "_blank", rel = "noopener", ..., text,
+         tags$span(class = "visually-hidden", " (opens in a new tab)"), ext_icon())
+}
+
 nav_items <- list(
   overview = c("Overview", "index.html"),
   gages = c("All gages", "gages/index.html"),
@@ -63,6 +73,7 @@ write_page <- function(site_dir, path, content, title, sheets, depth, current) {
     `aria-label` = "Main",
     tags$ul(class = "site-nav", lapply(names(nav_items), function(key) {
       item <- nav_items[[key]]
+      if (key == "explorer") return(tags$li(new_tab_link(paste0(prefix, item[2]), item[1])))
       tags$li(tags$a(href = paste0(prefix, item[2]), `aria-current` = if (key == current) "page", item[1]))
     }))
   )
@@ -117,14 +128,26 @@ drought_legend <- function(gages) {
 }
 
 pct_text <- function(p) ifelse(is.na(p), "No percentile", paste(ordinal(p), "percentile"))
+pct_class <- function(p, cls) ifelse(is.na(p) | is.na(cls), pct_text(p), paste0(pct_text(p), ": ", cls))
+
+# Counts of the comparison results, from annual.json.
+cmp_counts <- function(annual) {
+  cmp <- annual$comparison
+  get <- function(k) if (is.null(cmp[[k]])) 0 else as.numeric(cmp[[k]])
+  out <- list(same = get("same"), both = get("both-empty"), explained = get("explained"),
+              different = get("different"), missing = get("missing"))
+  out$total <- sum(unlist(out))
+  out$compared <- out$total - out$missing
+  out$agree <- out$same + out$both
+  out
+}
 
 overview_page <- function(ctx) {
   g <- ctx$gages
   counts <- table(factor(g$drought_class, levels = drought_classes$class))
   in_drought <- sum(counts[1:3])
-  cmp <- ctx$annual$comparison
-  total <- sum(unlist(cmp))
-  same_share <- 100 * cmp$same / total
+  cmp <- cmp_counts(ctx$annual)
+  same_share <- 100 * cmp$agree / cmp$compared
   driest <- head(g[!is.na(g$pct_7day), ], 8)
   map_desc <- sprintf(
     "Map of Virginia with %d stream gages. %d gages are in drought, %d are below normal and %d are not in drought. The table on the All gages page gives the same data.",
@@ -142,8 +165,8 @@ overview_page <- function(ctx) {
       tile("In drought", in_drought, "The 7-day mean flow is below the 10th percentile for the day.", "tile-drought"),
       tile("Below normal", counts[[4]], "The 7-day mean flow is from the 10th to the 25th percentile."),
       tile("Not in drought", counts[[5]], "The 7-day mean flow is at the 25th percentile or higher."),
-      tile("Same as USGS", sprintf("%.1f%%", same_share),
-           sprintf("of %s percentile values. A written rule explains each other value.", format(total, big.mark = ",")),
+      tile("Same as USGS", sprintf("%.2f%%", same_share),
+           sprintf("of %s percentile values that QDT can compare. A written rule explains each other value.", format(cmp$compared, big.mark = ",")),
            "tile-proof")
     ),
     div(class = "row g-4",
@@ -160,14 +183,14 @@ overview_page <- function(ctx) {
           tags$ol(class = "driest", lapply(seq_len(nrow(driest)), function(i) {
             d <- driest[i, ]
             tags$li(tags$a(href = sprintf("gage/%s.html", d$site_no), d$label),
-                    tags$span(class = "meta", sprintf("%s: %s", pct_text(d$pct_7day), d$drought_class)))
+                    tags$span(class = "meta", pct_class(d$pct_7day, d$drought_class)))
           })),
           tags$p(tags$a(href = "gages/index.html", sprintf("See all %d gages", nrow(g))))
         ),
         tags$section(class = "explorer-card", `aria-labelledby` = "exp-h",
           tags$h2(id = "exp-h", "Explorer"),
           tags$p("Compare the gages and the water years in an R Shiny app. The app runs R in your browser, so it needs approximately 30 seconds to start."),
-          tags$a(class = "btn btn-primary", href = "explorer/", "Open the explorer")
+          new_tab_link("explorer/", "Open the explorer", class = "btn btn-primary")
         )
       )
     )
@@ -221,18 +244,24 @@ legend_bands <- function() {
 gage_page <- function(ctx, g) {
   days <- ctx$conditions[ctx$conditions$site_no == g$site_no, ]
   th <- ctx$thresholds[ctx$thresholds$site_no == g$site_no, ]
-  newest <- if (nrow(days)) max(days$date) else ctx$newest
+  # The newest day with a 7-day mean is the day of the status. Without one,
+  # use the newest day with a value.
+  newest <- if (!is.na(g$date)) as.Date(g$date) else if (nrow(days)) max(days$date) else ctx$newest
   wy <- water_year_of(newest)
   latest <- days[days$date == newest, ]
-  have_value <- nrow(latest) == 1
+  have_value <- nrow(latest) == 1 && is.finite(latest$value)
   begin_year <- substr(g$record_begin, 1, 4)
+  where <- function(pct, cls) {
+    if (is.na(pct)) return("No percentile is available for this day.")
+    sprintf("This is at the %s percentile for the day: %s.", ordinal(pct), cls)
+  }
   daily_desc <- if (have_value) sprintf(
-    "Daily mean flow from October 1, %d, to %s. On %s, the daily mean flow was %s cubic feet per second, at the %s percentile for the day: %s.",
-    wy - 1, date_text(newest), date_text(newest), num(latest$value), ordinal(latest$flow_pct), latest$flow_class
+    "Daily mean flow from October 1, %d, to %s. On %s, the daily mean flow was %s cubic feet per second. %s",
+    wy - 1, date_text(newest), date_text(newest), num(latest$value), where(latest$flow_pct, latest$flow_class)
   ) else "No daily values for this water year."
-  week_desc <- if (have_value && !is.na(latest$pct_7day)) sprintf(
-    "7-day mean flow from October 1, %d, to %s. On %s, the 7-day mean flow was %s cubic feet per second, at the %s percentile for the day: %s.",
-    wy - 1, date_text(newest), date_text(newest), num(latest$mean_7day), ordinal(latest$pct_7day), latest$drought_class
+  week_desc <- if (have_value && !is.na(latest$mean_7day)) sprintf(
+    "7-day mean flow from October 1, %d, to %s. On %s, the 7-day mean flow was %s cubic feet per second. %s",
+    wy - 1, date_text(newest), date_text(newest), num(latest$mean_7day), where(latest$pct_7day, latest$drought_class)
   ) else "No 7-day means for this water year."
   recent <- head(days[order(days$date, decreasing = TRUE), ], 14)
   md <- format(newest, "%m-%d")
@@ -253,10 +282,10 @@ gage_page <- function(ctx, g) {
     ),
     div(class = "tiles",
       tile("7-day mean flow", if (have_value) paste(num(latest$mean_7day), "ft³/s") else "No data",
-           if (have_value) sprintf("%s: %s", pct_text(latest$pct_7day), latest$drought_class) else "",
-           if (have_value && match(latest$drought_class, drought_classes$class) <= 3) "tile-drought" else ""),
+           if (have_value) pct_class(latest$pct_7day, latest$drought_class) else "",
+           if (have_value && isTRUE(match(latest$drought_class, drought_classes$class) <= 3)) "tile-drought" else ""),
       tile("Daily mean flow", if (have_value) paste(num(latest$value), "ft³/s") else "No data",
-           if (have_value) sprintf("%s: %s", pct_text(latest$flow_pct), latest$flow_class) else ""),
+           if (have_value) pct_class(latest$flow_pct, latest$flow_class) else ""),
       tile("Date", if (have_value) date_text(newest) else "No data",
            if (have_value) sprintf("The value is %s.", tolower(latest$approval_status)) else ""),
       tile("Years for this day", if (nrow(today_th)) today_th$count[today_th$window == "daily"] else "",
@@ -322,9 +351,9 @@ gage_page <- function(ctx, g) {
 }
 
 method_page <- function(ctx) {
-  cmp <- ctx$annual$comparison
-  total <- sum(unlist(cmp))
-  share <- function(n) sprintf("%.2f%%", 100 * n / total)
+  cmp <- cmp_counts(ctx$annual)
+  share <- function(n) sprintf("%.2f%%", 100 * n / cmp$total)
+  no_usgs <- sum(ctx$comparison$missing == ctx$comparison$values)
   s <- ctx$comparison
   s <- s[order(-s$explained, -s$different), ]
   tagList(
@@ -338,9 +367,11 @@ method_page <- function(ctx) {
     ),
     div(class = "tiles",
       tile("Same", format(cmp$same, big.mark = ","), sprintf("%s of the values agree to 0.01 ft³/s.", share(cmp$same)), "tile-proof"),
+      tile("Both empty", format(cmp$both, big.mark = ","), "Neither side gives a value, because the record is too short for that percentile on that day."),
       tile("Explained", format(cmp$explained, big.mark = ","), sprintf("%s of the values agree after a written rule.", share(cmp$explained))),
       tile("Different", format(cmp$different, big.mark = ","), "No rule explains these values."),
-      tile("Not compared", format(cmp$missing, big.mark = ","), "One side has no value.")
+      tile("Not compared", format(cmp$missing, big.mark = ","),
+           if (no_usgs > 0) sprintf("USGS publishes no percentiles for %d %s.", no_usgs, if (no_usgs == 1) "gage" else "gages") else "Only one side has a value.")
     ),
     div(class = "row g-4",
       div(class = "col-lg-6",
@@ -357,7 +388,12 @@ method_page <- function(ctx) {
       div(class = "col-lg-6",
         tags$h2("How QDT checks the percentiles"),
         tags$p("The USGS Statistics API (beta) gives the day-of-year percentiles of each gage. QDT compares each of its daily values with the USGS value."),
-        tags$p(tags$strong("Rule for the explained values: "), ctx$annual$rules[["newer-approved-years"]]),
+        tags$p("Each value that is not the same has one of these written rules:"),
+        tags$ul(lapply(c("newer-approved-years", "too-few-years", "no-usgs-statistics"), function(k) {
+          if (is.null(ctx$annual$rules[[k]])) return(NULL)
+          tags$li(tags$strong(sprintf("%s: ", c(`newer-approved-years` = "Explained", `too-few-years` = "Both empty",
+                                                  `no-usgs-statistics` = "Not compared")[[k]])), ctx$annual$rules[[k]])
+        })),
         tags$p("USGS uses only approved values. When USGS approves new values, the QDT percentiles include them immediately. The USGS percentiles include them after USGS calculates its statistics again.")
       )
     ),
@@ -365,13 +401,13 @@ method_page <- function(ctx) {
       tags$summary("Results for each gage"),
       div(class = "table-responsive", tags$table(class = "table table-sm data",
         tags$caption(class = "visually-hidden", "Comparison results for each gage"),
-        tags$thead(tags$tr(lapply(c("Gage", "Values", "Same", "Explained", "Different", "Not compared"),
+        tags$thead(tags$tr(lapply(c("Gage", "Values", "Same", "Both empty", "Explained", "Different", "Not compared"),
                                   function(h) tags$th(scope = "col", class = if (h != "Gage") "num", h)))),
         tags$tbody(lapply(seq_len(nrow(s)), function(i) {
           r <- s[i, ]
           tags$tr(tags$th(scope = "row", tags$a(href = sprintf("../gage/%s.html", r$site_no), r$site_no)),
-                  lapply(c("values", "same", "explained", "different", "missing"),
-                         function(k) tags$td(class = "num", format(r[[k]], big.mark = ","))))
+                  lapply(c("values", "same", "both-empty", "explained", "different", "missing"),
+                         function(k) tags$td(class = "num", format(r[[make.names(k)]], big.mark = ","))))
         }))
       ))
     ),
@@ -392,7 +428,7 @@ data_page <- function(ctx) {
     c("conditions.csv", "Each day of the current and the previous water year, for each gage: the daily mean, the 7-day mean, the percentiles and the classes."),
     c("gages.csv", "The gages, with the name, the county, the location, the drainage area and the dates of the record."),
     c("thresholds.csv.gz", "The percentiles of each gage for each day of the year, for the daily mean and the 7-day mean. The file is compressed with gzip."),
-    c("comparison_summary.csv", "For each gage, the number of values in each result: same as the USGS value, explained, different, or not compared."),
+    c("comparison_summary.csv", "For each gage, the number of values in each result: same as the USGS value, both empty, explained, different, or not compared."),
     c("comparison_differences.csv", "Each value that is not the same as the USGS value, with the rule that explains it."),
     c("annual.json", "When and how the annual load made the percentiles.")
   )

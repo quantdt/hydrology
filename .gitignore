@@ -49,3 +49,9 @@ desktop.ini
 # Made by site/explorer.R before the export
 app/explorer/data.rds
 app/explorer/theme.R
+
+# npm packages for checks/explorer-a11y.mjs
+checks/node_modules/
+
+# Nightly status, made by load.status
+data/site/

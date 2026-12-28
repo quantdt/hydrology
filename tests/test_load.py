@@ -71,7 +71,27 @@ def test_compare_explains_newer_approved_years():
     assert result[("06-15", 50)] == "explained"
     assert result[("06-15", 90)] == "different"
     assert result[("01-01", 50)] == "same"
-    assert (judged["result"] == "missing").sum() == 366 * 7 - 3
+    assert judged["result"].isin(["missing", "both-empty"]).sum() == 366 * 7 - 3
+    assert (judged["rule"] == "no-usgs-statistics").sum() == 0  # USGS has values for this gage
+
+
+def test_compare_both_empty_and_no_usgs_statistics():
+    frame = synthetic_daily()
+    table = thresholds.compute(frame)
+    usgs = pd.DataFrame({"site_no": ["00000001"], "month_day": ["01-01"], "percentile": [50],
+                         "usgs_value": [float(table[(table["window"] == "daily") & (table["month_day"] == "01-01")].iloc[0]["p50"])],
+                         "usgs_count": [30]})
+    other = synthetic_daily(site_no="00000002")
+    both = pd.concat([frame, other], ignore_index=True)
+    table2 = thresholds.compute(both)
+    pairs = compare.pairs(table2, usgs)
+    pairs.loc[(pairs["site_no"] == "00000001") & (pairs["month_day"] == "02-29") & (pairs["percentile"] == 5), ["qdt_value", "usgs_value"]] = np.nan
+    judged = compare.judge(pairs, both)
+    row = judged[(judged["site_no"] == "00000001") & (judged["month_day"] == "02-29") & (judged["percentile"] == 5)].iloc[0]
+    assert row["result"] == "both-empty" and row["rule"] == "too-few-years"
+    second = judged[(judged["site_no"] == "00000002") & (judged["result"] == "missing")]
+    assert len(second) > 0 and (second["rule"] == "no-usgs-statistics").all()
+    assert set(compare.summary(judged).columns) == {"site_no", "values", *compare.RESULTS}
 
 
 def flat_thresholds(site_no="00000001") -> pd.DataFrame:

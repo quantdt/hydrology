@@ -24,9 +24,12 @@ ui <- page_navbar(
   lang = "en",
   nav_panel(
     "Compare gages",
-    layout_sidebar(
-      sidebar = sidebar(
-        width = 320,
+    # Cards, not a sidebar: the resize handle of a bslib sidebar has no
+    # aria-valuenow, which axe reports as a WCAG violation.
+    layout_columns(
+      col_widths = c(3, 9), fill = FALSE,
+      card(
+        card_header("Choices"),
         selectizeInput("compare", "Gages (up to 4)", choices = choices, selected = driest, multiple = TRUE,
                        options = list(maxItems = 4)),
         p(class = "small", "The chart shows the percentile of the 7-day mean flow for each day. A low percentile means a dry period for that time of the year.")
@@ -40,20 +43,23 @@ ui <- page_navbar(
   ),
   nav_panel(
     "One gage",
-    layout_sidebar(
-      sidebar = sidebar(
-        width = 320,
+    layout_columns(
+      col_widths = c(3, 9), fill = FALSE,
+      card(
+        card_header("Choices"),
         selectInput("site", "Gage", choices = choices, selected = driest[1]),
         radioButtons("window", "Flow", choices = c("7-day mean" = "7-day", "Daily mean" = "daily")),
         radioButtons("wy", "Water year", choices = setNames(years, paste("Water year", years))),
         downloadButton("download", "Download the data (CSV)")
       ),
-      card(
-        card_header(textOutput("one_title")),
-        plotOutput("one_plot", height = "380px"),
-        p(class = "small", "Log scale. The bands show the percentiles for each day of the year, from the approved USGS data.")
-      ),
-      card(card_header("Newest 10 days"), tableOutput("one_table"))
+      div(
+        card(
+          card_header(textOutput("one_title")),
+          plotOutput("one_plot", height = "380px"),
+          p(class = "small", "Log scale. The bands show the percentiles for each day of the year, from the approved USGS data.")
+        ),
+        card(card_header("Newest 10 days"), tableOutput("one_table"))
+      )
     )
   ),
   nav_spacer(),
@@ -95,7 +101,7 @@ server <- function(input, output, session) {
     x <- x[match(input$compare, x$site_no), ]
     tags$ul(class = "small mb-0", lapply(seq_len(nrow(x)), function(i) {
       tags$li(sprintf("%s: %s percentile on %s. %s.", label_of(x$site_no[i]),
-                      ifelse(is.na(x$pct_7day[i]), "no", round(x$pct_7day[i])), format(newest, "%B %d"),
+                      ifelse(is.na(x$pct_7day[i]), "no", floor(x$pct_7day[i])), format(newest, "%B %d"),
                       ifelse(is.na(x$drought_class[i]), "No status", x$drought_class[i])))
     }))
   })
@@ -144,7 +150,7 @@ server <- function(input, output, session) {
       Date = format(x$date),
       `Daily mean (ft³/s)` = x$value,
       `7-day mean (ft³/s)` = x$mean_7day,
-      `7-day percentile` = round(x$pct_7day),
+      `7-day percentile` = floor(x$pct_7day),
       `Drought status` = x$drought_class,
       check.names = FALSE
     )

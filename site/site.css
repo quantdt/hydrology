@@ -53,6 +53,7 @@ h2 { font-size: 1.2rem; font-weight: 700; margin: 0.5rem 0; }
 
 .explorer-card { background: var(--qdt-panel); border: 1px solid var(--qdt-line); border-radius: 0.25rem; padding: 0.8rem 1rem; margin-top: 0.75rem; }
 .explorer-card p { font-size: 0.92rem; margin-bottom: 0.6rem; }
+.ext { display: inline-block; vertical-align: -1px; margin-left: 5px; }
 
 .chart-box { margin: 0; }
 .chart-box figcaption h2 { margin: 0 0 0.25rem; }

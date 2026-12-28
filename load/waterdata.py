@@ -35,7 +35,8 @@ def add_cert_option(parser) -> None:
 
 
 def apply_cert_option(args) -> None:
-    if getattr(args, "system_certs", False):
+    """Use the system certificates for --system-certs, or when QDT_SYSTEM_CERTS=1."""
+    if getattr(args, "system_certs", False) or os.environ.get("QDT_SYSTEM_CERTS") == "1":
         import truststore
 
         truststore.inject_into_ssl()

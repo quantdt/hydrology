@@ -14,8 +14,11 @@ num <- function(x) {
   )
 }
 
+# Percentiles are shown as whole numbers, rounded down. The classes start at
+# whole percentiles (for example below normal is 10 or more, and less than 25),
+# so the number agrees with the class: 24.6 is "24th", below normal.
 ordinal <- function(p) {
-  p <- round(p)
+  p <- floor(p)
   suffix <- ifelse(p %% 100 %in% 11:13, "th",
     c("th", "st", "nd", "rd", rep("th", 6))[p %% 10 + 1]
   )

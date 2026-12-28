@@ -75,7 +75,7 @@ def main() -> None:
         "first_day": str(full["date"].min()),
         "last_day": str(full["date"].max()),
         "hyswap": version("hyswap"),
-        "comparison": {k: int(totals.get(k, 0)) for k in ["same", "explained", "different", "missing"]},
+        "comparison": {k: int(totals.get(k, 0)) for k in compare.RESULTS},
         "rules": compare.RULES,
     }
     (args.data / "annual.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")

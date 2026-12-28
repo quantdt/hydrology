@@ -35,3 +35,10 @@ report <- function(e) {
   }
 }
 withCallingHandlers(shinylive::export(app_dir, file.path(site_dir, "explorer")), error = report)
+
+# WCAG 2.4.2: each page has a title that tells what it is. The Shinylive
+# page has the title "Shiny App", so change it.
+index <- file.path(site_dir, "explorer", "index.html")
+html <- readLines(index, warn = FALSE, encoding = "UTF-8")
+html <- sub("<title>Shiny App</title>", "<title>Explorer | Virginia Streamflow and Drought</title>", html, fixed = TRUE)
+writeLines(html, index, useBytes = TRUE)
