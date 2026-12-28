@@ -1,9 +1,9 @@
 {
-  "name": "SHOWCASE_NAME",
-  "description": "One sentence: the problem this showcase solves.",
+  "name": "Virginia Streamflow and Drought",
+  "description": "Daily drought status of the long-record USGS stream gages in Virginia, with percentiles that agree with the values that USGS publishes.",
   "organization": "Quantitative Data Technologies",
-  "repositoryURL": "https://github.com/quantdt/REPOSITORY",
-  "homepageURL": "https://quantdt.github.io/REPOSITORY/",
+  "repositoryURL": "https://github.com/quantdt/hydrology",
+  "homepageURL": "https://quantdt.github.io/hydrology/",
   "vcs": "git",
   "status": "Development",
   "version": "0.1.0",
@@ -16,15 +16,31 @@
     ],
     "usageType": "openSource"
   },
-  "languages": [],
-  "tags": [],
+  "languages": [
+    "Python",
+    "R",
+    "JavaScript",
+    "HTML",
+    "CSS"
+  ],
+  "tags": [
+    "streamflow",
+    "drought",
+    "hydrology",
+    "percentiles",
+    "USGS",
+    "Virginia",
+    "Shiny",
+    "Shinylive",
+    "hyswap"
+  ],
   "laborHours": 0,
   "contact": {
     "URL": "https://www.quantdt.com"
   },
   "date": {
-    "created": "YYYY-MM-DD",
-    "lastModified": "YYYY-MM-DD",
-    "metadataLastUpdated": "YYYY-MM-DD"
+    "created": "2026-12-28",
+    "lastModified": "2026-12-28",
+    "metadataLastUpdated": "2026-12-28"
   }
 }

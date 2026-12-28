@@ -45,3 +45,7 @@ desktop.ini
 .vscode/
 .idea/
 *~
+
+# Made by site/explorer.R before the export
+app/explorer/data.rds
+app/explorer/theme.R

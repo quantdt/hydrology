@@ -1,6 +1,14 @@
-# Builds, checks and deploys this showcase's site to GitHub Pages.
-# The steps live in the template's reusable workflow, so fixes there reach
-# every showcase. Set the commands below when you create a showcase.
+# Builds, checks and deploys the site to GitHub Pages, each night and at
+# each push to main.
+#
+#   load-data: downloads the newest daily values with the USGS key. It is
+#              the only job that gets the key.
+#   site:      calculates the status (no key), builds the static site and
+#              the explorer in R, checks them, and deploys them. The steps
+#              are in the template's reusable workflow.
+#
+# A pull request gets no secrets. Its build downloads the newest values
+# without a key (see site/build.sh), and it does not deploy.
 
 name: Site
 
@@ -9,7 +17,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "23 7 * * *" # nightly at 07:23 UTC; change to suit the data's release schedule
+    - cron: "23 9 * * *" # 09:23 UTC each day. USGS publishes the daily values of the day before.
   workflow_dispatch:
 
 concurrency:
@@ -17,74 +25,65 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Optional: load data in its own job, the only job that gets API keys.
-  # To use it:
-  #   1. Create a `data` environment (Settings > Environments) that only the
-  #      main branch can use, and add the keys there as environment secrets.
-  #   2. Uncomment this job, and the `if`, `needs` and `data-artifact` lines
-  #      marked below in the site job.
-  #
-  # load-data:
-  #   if: github.repository != 'quantdt/showcase-template' && github.event_name != 'pull_request'
-  #   runs-on: ubuntu-latest
-  #   environment: data
-  #   permissions:
-  #     contents: read
-  #   steps:
-  #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-  #       with:
-  #         persist-credentials: false
-  #     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-  #       with:
-  #         python-version: "3.12"
-  #     - name: Load data
-  #       # Name each key here; never pass all secrets. The loader must not
-  #       # print request URLs, or save them with the key in them.
-  #       env:
-  #         EXAMPLE_API_KEY: ${{ secrets.EXAMPLE_API_KEY }}
-  #       run: python -m pip install -r requirements.txt && python scripts/load_data.py --out data
-  #     - name: Check the data for key values
-  #       uses: quantdt/showcase-template/.github/actions/leak-check@main
-  #       with:
-  #         paths: data
-  #         env-names: EXAMPLE_API_KEY
-  #       env:
-  #         EXAMPLE_API_KEY: ${{ secrets.EXAMPLE_API_KEY }}
-  #     # Artifacts in a public repository can be downloaded by any signed-in
-  #     # GitHub user, so they hold only checked, public data.
-  #     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-  #       with:
-  #         name: data
-  #         path: data
-  #         retention-days: 3
+  load-data:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: data
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install packages
+        run: python -m pip install -r requirements.txt
+      - name: Download the newest daily values
+        # The loader sends the key only in a header, and it never prints a URL.
+        env:
+          USGS_API_KEY: ${{ secrets.USGS_API_KEY }}
+        run: python -m load.daily --gages data/gages.csv --recent --out raw/daily_recent.csv
+      - name: Check the data for the key's value
+        uses: quantdt/showcase-template/.github/actions/leak-check@main
+        with:
+          paths: raw
+          env-names: USGS_API_KEY
+        env:
+          USGS_API_KEY: ${{ secrets.USGS_API_KEY }}
+      # Artifacts in a public repository can be downloaded by any signed-in
+      # GitHub user, so they hold only checked, public data.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: recent
+          path: raw
+          retention-days: 3
 
   site:
-    # Runs in showcase repositories only, not in the template itself.
-    if: github.repository != 'quantdt/showcase-template'
-    # With load-data, use this `if` instead, so a failed data load stops the
-    # deploy, and pull requests still build (without fresh data):
-    # if: >-
-    #   !cancelled() && github.repository != 'quantdt/showcase-template' &&
-    #   (needs.load-data.result == 'success' || github.event_name == 'pull_request')
-    # needs: load-data
+    # A failed data load stops the deploy. Pull requests still build.
+    if: >-
+      !cancelled() && github.repository != 'quantdt/showcase-template' &&
+      (needs.load-data.result == 'success' || github.event_name == 'pull_request')
+    needs: load-data
     uses: quantdt/showcase-template/.github/workflows/reusable-pages.yml@main
     permissions:
       contents: read
       pages: write
       id-token: write
     with:
-      # For now, the site is the Shinylive load-time test in spikes/shinylive-load.
+      python-version: "3.12"
       r-version: release
       install-command: >-
         sudo apt-get update -qq &&
-        sudo apt-get install -y -qq libarchive-dev libcurl4-openssl-dev libssl-dev
-        libgdal-dev libgeos-dev libproj-dev libudunits2-dev &&
-        Rscript spikes/shinylive-load/install.R
-      build-command: Rscript spikes/shinylive-load/build.R
+        sudo apt-get install -y -qq libarchive-dev libcurl4-openssl-dev libssl-dev &&
+        python -m pip install -r requirements.txt &&
+        Rscript site/install.R
+      data-artifact: ${{ needs.load-data.result == 'success' && 'recent' || '' }}
+      data-dir: data/raw
+      build-command: bash site/build.sh
       site-dir: _site
       base-path: /hydrology/
-      # Check only the test's own index page. The Shinylive pages show the app
-      # in a frame after R starts, so this check cannot see the app yet.
-      a11y-max-pages: 1
-      # data-artifact: ${{ needs.load-data.result == 'success' && 'data' || '' }}
+      a11y-max-pages: 30
+      a11y-viewport-pages: index.html gages/index.html gage/01631000.html
       deploy: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}

@@ -1,0 +1,77 @@
+/* Showcase 7 styles, on top of the bslib (Bootstrap 5) theme in app/theme.R.
+   Colors come from USWDS. Text colors have a contrast of 4.5:1 or more. */
+
+:root {
+  --qdt-ink: #1b1b1b;
+  --qdt-muted: #565c65;
+  --qdt-line: #dfe1e2;
+  --qdt-panel: #f6f6f6;
+  --qdt-primary: #005ea2;
+  --qdt-primary-dark: #1a4480;
+  --qdt-drought: #b50909;
+}
+
+body { display: flex; flex-direction: column; min-height: 100vh; }
+main { flex: 1; padding-top: 1rem; padding-bottom: 2rem; }
+.skip { position: absolute; left: 0.5rem; top: 0.5rem; z-index: 10; background: #fff; padding: 0.5rem; }
+
+.site-header { background: var(--qdt-primary-dark); color: #fff; }
+.site-header .container-xl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem; padding-top: 0.6rem; padding-bottom: 0.6rem; }
+.site-header a { color: #fff; }
+.brand { font-weight: 700; font-size: 1.15rem; text-decoration: none; }
+.brand:hover { text-decoration: underline; }
+.site-nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; list-style: none; margin: 0; padding: 0; }
+.site-nav a { text-decoration: none; padding: 0.25rem 0; border-bottom: 3px solid transparent; }
+.site-nav a:hover, .site-nav a[aria-current="page"] { border-bottom-color: #73b3e7; }
+
+.page-head { margin-bottom: 0.75rem; }
+.page-head h1 { font-size: 1.75rem; font-weight: 700; margin: 0 0 0.25rem; }
+.page-head .lead { font-size: 1.05rem; color: var(--qdt-muted); margin: 0; }
+h2 { font-size: 1.2rem; font-weight: 700; margin: 0.5rem 0; }
+.breadcrumb { margin-bottom: 0.5rem; font-size: 0.9rem; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.tile { border: 1px solid var(--qdt-line); border-top: 4px solid var(--qdt-primary); border-radius: 0.25rem; padding: 0.6rem 0.8rem; background: #fff; }
+.tile-label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--qdt-muted); }
+.tile-value { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+.tile-note { font-size: 0.88rem; color: var(--qdt-muted); }
+.tile-drought { border-top-color: var(--qdt-drought); }
+.tile-proof { border-top-color: #008817; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; list-style: none; padding: 0; margin: 0 0 0.5rem; font-size: 0.9rem; }
+.legend li { display: flex; align-items: center; gap: 0.35rem; }
+.swatch { width: 1.1rem; height: 1.1rem; }
+.band-swatch { display: inline-block; width: 1.1rem; height: 0.8rem; border: 1px solid var(--qdt-muted); }
+
+.map { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--qdt-line); border-radius: 0.25rem; }
+.map .gage { cursor: pointer; }
+.map .gage:hover polygon, .map .gage:hover circle { stroke-width: 2.5; }
+
+.driest { padding-left: 1.4rem; margin-bottom: 0.5rem; }
+.driest li { margin-bottom: 0.35rem; }
+.driest .meta { display: block; font-size: 0.85rem; color: var(--qdt-muted); }
+
+.explorer-card { background: var(--qdt-panel); border: 1px solid var(--qdt-line); border-radius: 0.25rem; padding: 0.8rem 1rem; margin-top: 0.75rem; }
+.explorer-card p { font-size: 0.92rem; margin-bottom: 0.6rem; }
+
+.chart-box { margin: 0; }
+.chart-box figcaption h2 { margin: 0 0 0.25rem; }
+.chart { width: 100%; height: auto; display: block; }
+.chart .tick { font-size: 11px; fill: var(--qdt-muted); }
+.chart .axis { font-size: 11px; fill: var(--qdt-ink); }
+
+table.data { font-size: 0.92rem; }
+table.data th, table.data td { vertical-align: top; }
+table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
+details.more { border: 1px solid var(--qdt-line); border-radius: 0.25rem; padding: 0.4rem 0.8rem; margin: 0.75rem 0; }
+details.more summary { font-weight: 700; cursor: pointer; }
+
+.site-footer { background: var(--qdt-panel); border-top: 1px solid var(--qdt-line); padding: 1rem 0; font-size: 0.9rem; }
+.site-footer p { margin: 0 0 0.35rem; }
+.site-footer .notice { font-weight: 700; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; list-style: none; padding: 0; margin: 0.5rem 0 0; }
+
+@media (max-width: 575.98px) {
+  .page-head h1 { font-size: 1.4rem; }
+  .tile-value { font-size: 1.3rem; }
+}

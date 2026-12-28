@@ -1,15 +1,12 @@
-# Cloud Foundry manifest, so an agency can deploy this app on cloud.gov.
+# Cloud Foundry manifest, so an agency can deploy this site on cloud.gov.
 # QDT does not host on cloud.gov. Describe this showcase as "cloud.gov-ready".
-# Delete this file if the showcase has no web app.
+# The site and the explorer are static files: build them into _site/ with
+# `bash site/build.sh`, then run `cf push` from the repository folder.
 ---
 applications:
-  - name: REPOSITORY
-    memory: 256M
+  - name: hydrology
+    memory: 64M
     instances: 1
+    path: _site
     buildpacks:
-      - python_buildpack
-    command: gunicorn --bind 0.0.0.0:$PORT "app:create_app()"
-    # Bind the database and secrets as cloud.gov services, for example:
-    # services:
-    #   - REPOSITORY-db
-    #   - REPOSITORY-secrets
+      - staticfile_buildpack

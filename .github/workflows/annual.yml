@@ -1,0 +1,83 @@
+# The annual load: select the gages, download their full daily records,
+# calculate the percentile thresholds with hyswap, and compare them with the
+# percentiles that USGS publishes. It commits the results to main, and then
+# starts the Site workflow, which publishes them.
+#
+# It runs each year on November 15, after most values of the last water
+# year (which ends on September 30) are approved. It also runs when the code
+# of the analysis changes, because new code can give new results. Run it by
+# hand to add a new gage or to calculate the thresholds again.
+
+name: Annual load
+
+on:
+  schedule:
+    - cron: "41 6 15 11 *" # November 15 at 06:41 UTC
+  push:
+    branches: [main]
+    paths:
+      - "load/**"
+      - "requirements.txt"
+      - ".github/workflows/annual.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: annual
+  cancel-in-progress: false
+
+jobs:
+  annual:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: data # holds USGS_API_KEY; only main can use it
+    permissions:
+      contents: write # to commit the results
+      actions: write # to start the Site workflow
+    steps:
+      # Credentials stay on disk in this job only, because it pushes the results.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install packages
+        run: python -m pip install -r requirements.txt
+
+      - name: Run the annual load
+        env:
+          USGS_API_KEY: ${{ secrets.USGS_API_KEY }}
+        run: python -m load.annual --data data
+
+      - name: Check the results for the key's value
+        uses: quantdt/showcase-template/.github/actions/leak-check@main
+        with:
+          paths: data
+          env-names: USGS_API_KEY
+        env:
+          USGS_API_KEY: ${{ secrets.USGS_API_KEY }}
+
+      - name: Run the tests
+        run: python -m pytest
+
+      - name: Commit the results to main
+        run: |
+          git config user.name "Quantitative Data Technologies"
+          git config user.email "31096766+quantdt@users.noreply.github.com"
+          git add data/gages.csv data/thresholds.csv.gz data/usgs_percentiles.csv.gz data/comparison data/annual.json
+          if git diff --cached --quiet; then
+            echo "No changes"
+            exit 0
+          fi
+          git commit -m "Annual load $(date -u +%F)" \
+            -m "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      # Pushes made with this job's token do not start other workflows, so
+      # start the Site workflow to publish the new thresholds.
+      - name: Publish the results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --ref main

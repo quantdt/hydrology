@@ -9,6 +9,9 @@ exclude = []
 # checks do not look at them. Add the names that your showcase uses, and use
 # each name the same way each time.
 technical_names = [
+  "monitoring location",
+  "monitoring locations",
+  "Weibull plotting position",
   "connecting words",
   "private vulnerability reporting",
   "secret scanning",

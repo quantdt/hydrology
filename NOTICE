@@ -3,5 +3,11 @@ Copyright 2026 Quantitative Data Technologies
 This product is licensed under the Apache License, Version 2.0.
 See the LICENSE file for the full terms.
 
-This product uses public data from U.S. government sources. It is not
-affiliated with or endorsed by any government agency.
+This product uses public data from the U.S. Geological Survey (USGS Water
+Data APIs) and boundary files from the U.S. Census Bureau. It is not
+affiliated with or endorsed by the U.S. Geological Survey or any other
+government agency.
+
+This product uses hyswap (https://github.com/DOI-USGS/hyswap), a USGS
+package released under CC0 1.0. load/waterdata.py starts from the file
+migrated/waterdata.py in quantdt/usgs-waterservice (Apache License 2.0).

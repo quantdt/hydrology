@@ -1,8 +1,11 @@
-# Weekly update checks. In a showcase repository, add an entry for each
-# package ecosystem it uses, such as "pip" or "npm", with its directory.
+# Weekly update checks for the GitHub Actions pins and the Python packages.
 version: 2
 updates:
   - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
