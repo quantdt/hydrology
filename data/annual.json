@@ -1,19 +1,22 @@
 {
   "run_date": "2026-12-28",
-  "made_at": "2026-12-28T18:49:43+00:00",
+  "made_at": "2026-12-28T21:16:52+00:00",
   "gages": 152,
-  "daily_values": 4296218,
+  "daily_values": 4296224,
   "approved_daily_values": 4263574,
   "first_day": "1899-01-01",
   "last_day": "2026-12-27",
   "hyswap": "1.0.1",
   "comparison": {
     "same": 384759,
+    "both-empty": 1610,
     "explained": 493,
     "different": 0,
-    "missing": 4172
+    "missing": 2562
   },
   "rules": {
+    "too-few-years": "Neither side gives a value. With the Weibull plotting position, a percentile p needs at least 100/p - 1 years for the day (for example 19 years for the 5th percentile). The record has fewer years for this day.",
+    "no-usgs-statistics": "USGS publishes no percentiles for this gage, so QDT cannot compare its values.",
     "newer-approved-years": "USGS has fewer years for this day than QDT. USGS calculated its statistics before the newest values for this day were approved. Without those newest years, the QDT value is the same."
   }
 }
