@@ -2,8 +2,10 @@
 # It uses only shiny, bslib and base R graphics, so that it starts as fast
 # as possible. site/explorer.R copies the data (data.rds) and the theme
 # (theme.R) into this folder before the export.
-library(shiny)
-library(bslib)
+suppressPackageStartupMessages({
+  library(shiny)
+  library(bslib)
+})
 
 source("theme.R")
 d <- readRDS("data.rds")
@@ -17,6 +19,10 @@ wy_now <- water_year_of(newest)
 years <- c(wy_now, wy_now - 1)
 driest <- head(gages$site_no[order(gages$pct_7day)], 3)
 line_colors <- c("#1a4480", "#b50909", "#008817", "#936f38")
+ordinal <- function(p) {
+  p <- floor(p) # rounded down, so that the number agrees with the class
+  paste0(p, ifelse(p %% 100 %in% 11:13, "th", c("th", "st", "nd", "rd", rep("th", 6))[p %% 10 + 1]))
+}
 
 ui <- page_navbar(
   title = "Streamflow explorer",
@@ -104,7 +110,7 @@ server <- function(input, output, session) {
     x <- x[match(input$compare, x$site_no), ]
     tags$ul(class = "small mb-0", lapply(seq_len(nrow(x)), function(i) {
       tags$li(sprintf("%s: %s percentile on %s. %s.", label_of(x$site_no[i]),
-                      ifelse(is.na(x$pct_7day[i]), "no", floor(x$pct_7day[i])), format(newest, "%B %d"),
+                      ifelse(is.na(x$pct_7day[i]), "no", ordinal(x$pct_7day[i])), format(newest, "%B %d"),
                       ifelse(is.na(x$drought_class[i]), "No status", x$drought_class[i])))
     }))
   })
