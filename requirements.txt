@@ -1,6 +1,6 @@
 # Pinned for repeatable runs. Direct dependencies:
 hyswap==1.0.1
-pandas==2.3.3
+pandas==3.1.2
 pytest==9.2.0
 requests==2.34.2
 # Their dependencies:
