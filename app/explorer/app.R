@@ -50,7 +50,9 @@ ui <- page_navbar(
         selectInput("site", "Gage", choices = choices, selected = driest[1]),
         radioButtons("window", "Flow", choices = c("7-day mean" = "7-day", "Daily mean" = "daily")),
         radioButtons("wy", "Water year", choices = setNames(years, paste("Water year", years))),
-        downloadButton("download", "Download the data (CSV)")
+        # No icon: the default icon has an aria-label on an <i> element with
+        # role="presentation", which axe reports (aria-prohibited-attr).
+        downloadButton("download", "Download the data (CSV)", icon = NULL)
       ),
       div(
         card(
