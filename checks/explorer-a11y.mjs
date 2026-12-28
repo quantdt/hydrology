@@ -67,7 +67,10 @@ async function runAxe(frame, label) {
     axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } })
   );
   for (const v of result.violations) {
-    console.log(`::error title=Explorer accessibility (${label})::${v.id}: ${v.help} (${v.nodes.length} elements) ${v.helpUrl}`);
+    // The annotation names the first elements and the fix, because the job
+    // log of a public repository needs a sign-in, but annotations do not.
+    const where = v.nodes.slice(0, 2).map((n) => `${n.target.join(" ")} [${n.html.slice(0, 120)}] ${n.failureSummary.replace(/\s+/g, " ")}`).join(" | ");
+    console.log(`::error title=Explorer accessibility (${label})::${v.id}: ${v.help} (${v.nodes.length} elements). ${where}`);
     for (const n of v.nodes.slice(0, 5)) console.log(`    ${n.target.join(" ")}: ${n.failureSummary.replace(/\s+/g, " ")}`);
   }
   for (const v of result.incomplete) {

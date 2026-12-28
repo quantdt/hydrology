@@ -9,3 +9,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # hyswap 1.0.1 needs pandas below 3. Remove this rule when hyswap
+      # accepts pandas 3.
+      - dependency-name: pandas
+        versions: [">=3"]

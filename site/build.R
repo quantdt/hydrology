@@ -16,6 +16,13 @@ suppressPackageStartupMessages({
   library(jsonlite)
 })
 
+# In GitHub Actions, show an R error as an annotation on the run.
+globalCallingHandlers(error = function(e) {
+  if (nzchar(Sys.getenv("GITHUB_ACTIONS"))) {
+    cat("::error title=Site build (R)::", gsub("[\r\n]+", " ", conditionMessage(e)), "\n", sep = "")
+  }
+})
+
 args <- commandArgs(trailingOnly = TRUE)
 data_dir <- if (length(args) >= 1) args[[1]] else "data"
 site_dir <- if (length(args) >= 2) args[[2]] else "_site"

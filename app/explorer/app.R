@@ -62,11 +62,12 @@ ui <- page_navbar(
       )
     )
   ),
-  nav_spacer(),
-  nav_item(tags$a(href = "../index.html", "Back to the overview")),
+  # The link to the overview is in the footer, not in the navbar: the navbar
+  # is a tab list, and a tab list can hold only tabs (axe aria-required-children).
   footer = div(
     class = "container-fluid small py-2",
-    "Built by QDT with public data. Not affiliated with or endorsed by the U.S. Geological Survey. The newest values are provisional."
+    tags$p(class = "mb-1", tags$a(href = "../index.html", "Back to the overview")),
+    tags$p(class = "mb-0", "Built by QDT with public data. Not affiliated with or endorsed by the U.S. Geological Survey. The newest values are provisional.")
   )
 )
 
