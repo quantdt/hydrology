@@ -11,9 +11,20 @@ site <- "_site"
 unlink(site, recursive = TRUE)
 dir.create(site)
 
-for (app in c("lean", "full")) {
-  shinylive::export(file.path(spike, app), file.path(site, app))
+# In GitHub Actions, show each error as an annotation on the run. Anyone can
+# read annotations of a public repository without a sign-in.
+report <- function(e) {
+  if (nzchar(Sys.getenv("GITHUB_ACTIONS"))) {
+    msg <- gsub("[\r\n]+", " ", conditionMessage(e))
+    cat("::error title=Shinylive export::", msg, "\n", sep = "")
+  }
 }
+
+withCallingHandlers({
+  for (app in c("lean", "full")) {
+    shinylive::export(file.path(spike, app), file.path(site, app))
+  }
+}, error = report)
 
 writeLines(c(
   "<!DOCTYPE html>",
