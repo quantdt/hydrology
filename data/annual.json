@@ -1,0 +1,19 @@
+{
+  "run_date": "2026-12-28",
+  "made_at": "2026-12-28T18:49:43+00:00",
+  "gages": 152,
+  "daily_values": 4296218,
+  "approved_daily_values": 4263574,
+  "first_day": "1899-01-01",
+  "last_day": "2026-12-27",
+  "hyswap": "1.0.1",
+  "comparison": {
+    "same": 384759,
+    "explained": 493,
+    "different": 0,
+    "missing": 4172
+  },
+  "rules": {
+    "newer-approved-years": "USGS has fewer years for this day than QDT. USGS calculated its statistics before the newest values for this day were approved. Without those newest years, the QDT value is the same."
+  }
+}
