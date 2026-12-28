@@ -73,8 +73,17 @@ jobs:
       pages: write
       id-token: write
     with:
-      install-command: ""
-      build-command: echo "::error::Set build-command in .github/workflows/site.yml" && exit 1
+      # For now, the site is the Shinylive load-time test in spikes/shinylive-load.
+      r-version: release
+      install-command: >-
+        sudo apt-get update -qq &&
+        sudo apt-get install -y -qq libarchive-dev libcurl4-openssl-dev libssl-dev &&
+        Rscript spikes/shinylive-load/install.R
+      build-command: Rscript spikes/shinylive-load/build.R
       site-dir: _site
+      base-path: /hydrology/
+      # Check only the test's own index page. The Shinylive pages show the app
+      # in a frame after R starts, so this check cannot see the app yet.
+      a11y-max-pages: 1
       # data-artifact: ${{ needs.load-data.result == 'success' && 'data' || '' }}
       deploy: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
