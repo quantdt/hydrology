@@ -28,12 +28,17 @@ ui <- page_navbar(
   title = "Streamflow explorer",
   theme = qdt_theme(),
   lang = "en",
+  # Not fillable: the page grows with its cards, and the footer comes after
+  # them. A fillable page keeps the footer at the bottom of the window, so
+  # tall cards cover it.
+  fillable = FALSE,
   nav_panel(
     "Compare gages",
     # Cards, not a sidebar: the resize handle of a bslib sidebar has no
     # aria-valuenow, which axe reports as a WCAG violation.
     layout_columns(
       col_widths = c(3, 9), fill = FALSE,
+      class = "align-items-start", # each card keeps its own height
       card(
         card_header("Choices"),
         selectizeInput("compare", "Gages (up to 4)", choices = choices, selected = driest, multiple = TRUE,
@@ -51,6 +56,7 @@ ui <- page_navbar(
     "One gage",
     layout_columns(
       col_widths = c(3, 9), fill = FALSE,
+      class = "align-items-start", # each card keeps its own height
       card(
         card_header("Choices"),
         selectInput("site", "Gage", choices = choices, selected = driest[1]),
@@ -159,7 +165,7 @@ server <- function(input, output, session) {
       Date = format(x$date),
       `Daily mean (ft³/s)` = x$value,
       `7-day mean (ft³/s)` = x$mean_7day,
-      `7-day percentile` = floor(x$pct_7day),
+      `7-day percentile` = as.integer(floor(x$pct_7day)), # a whole number, as on the site
       `Drought status` = x$drought_class,
       check.names = FALSE
     )
