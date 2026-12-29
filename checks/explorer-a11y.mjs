@@ -1,4 +1,5 @@
-// Accessibility check of the explorer (WCAG 2.1 AA, axe).
+// Accessibility check of the explorer (WCAG 2.1 AA, axe), and a check that
+// the app shows no link to the source code.
 //
 // The template's check examines each page when it opens. The explorer
 // shows its app in a frame only after R starts in the browser, so that
@@ -9,7 +10,8 @@
 //   node checks/explorer-a11y.mjs --url https://quantdt.github.io/hydrology/explorer/
 //
 // Needs puppeteer-core and axe-core (npm), and Chrome (CHROME_PATH).
-// It fails when axe finds a violation. Results that need review are warnings.
+// It fails when axe finds a violation or the app shows a source code link.
+// Results that need review are warnings.
 
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
@@ -80,6 +82,23 @@ async function runAxe(frame, label) {
   return result.violations.length;
 }
 
+// A QDT demo shows no link to its source code, to its repository on GitHub
+// or to the logs of its runs. The app shows its text only after R starts, so
+// the check of the built files (checks/source_links.py) cannot see all of it.
+async function sourceLinks(frame, label) {
+  const found = await frame.evaluate(() => {
+    const out = [];
+    for (const a of document.querySelectorAll("a[href]")) {
+      if (/github\.com/i.test(a.href)) out.push(`a link to ${a.href}`);
+    }
+    if (/source code/i.test(document.body ? document.body.innerText : "")) out.push('the words "Source code"');
+    return out;
+  });
+  for (const f of found) console.log(`::error title=Source code link (${label})::The explorer shows ${f}. A QDT demo shows no link to its source code.`);
+  console.log(`${label}: ${found.length} source code links`);
+  return found.length;
+}
+
 const base = args.base || "/";
 const server = args.dir ? await serve(args.dir, base) : null;
 const url = args.url || `http://127.0.0.1:8090${base}explorer/`;
@@ -101,6 +120,8 @@ try {
     console.log(`::error title=Explorer accessibility (outer page)::${untitled} frame(s) without a title attribute`);
     failures += 1;
   }
+  failures += await sourceLinks(page.mainFrame(), "outer page");
+  failures += await sourceLinks(frame, "Compare gages");
   failures += await runAxe(frame, "Compare gages");
   const tab = await frame.$$("a.nav-link");
   for (const t of tab) {
@@ -108,6 +129,7 @@ try {
   }
   await frame.waitForSelector("#one_plot img", { timeout: 60000 });
   await new Promise((r) => setTimeout(r, 1500));
+  failures += await sourceLinks(frame, "One gage");
   failures += await runAxe(frame, "One gage");
 } finally {
   await browser.close();

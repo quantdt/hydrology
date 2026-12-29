@@ -1,7 +1,6 @@
 # Page layout and the content of each page. All text is written to the
 # rules of ASD-STE100 Simplified Technical English (see STYLE.md).
 
-repo_url <- "https://github.com/quantdt/hydrology"
 notice <- "Built by QDT with public data. Not affiliated with or endorsed by the U.S. Geological Survey."
 site_name <- "Virginia Streamflow and Drought"
 
@@ -99,7 +98,6 @@ write_page <- function(site_dir, path, content, title, sheets, depth, current) {
         tags$p("The newest values are provisional. USGS can change them after a review."),
         tags$ul(
           class = "footer-links",
-          tags$li(tags$a(href = repo_url, "Source code")),
           tags$li(tags$a(href = paste0(prefix, "data/"), "Data files")),
           tags$li(tags$a(href = paste0(prefix, "accessibility/"), "Accessibility")),
           tags$li(tags$a(href = "https://www.quantdt.com", "Quantitative Data Technologies"))
@@ -463,6 +461,7 @@ accessibility_page <- function(ctx) {
       tags$li("The map is one image. To get the data for each gage with a keyboard or a screen reader, use the table on the All gages page.")
     ),
     tags$h2("Contact"),
-    tags$p("To tell us about a problem, open an issue in the ", tags$a(href = paste0(repo_url, "/issues"), "repository of this site"), ".")
+    tags$p("To tell us about a problem, use the ", tags$a(href = "https://www.quantdt.com/contact/", "QDT contact page"),
+           " or send an email to ", tags$a(href = "mailto:info@quantdt.com", "info@quantdt.com"), ".")
   )
 }

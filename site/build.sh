@@ -27,6 +27,9 @@ step Rscript site/explorer.R data _site
 # The Shinylive editor page is not part of the site.
 rm -rf _site/explorer/edit
 
+# A QDT demo shows no link to its source code (see checks/source_links.py).
+step python checks/source_links.py _site
+
 # Accessibility check of the explorer, after R starts in the browser (see
 # checks/explorer-a11y.mjs). It runs in GitHub Actions, or when you set
 # EXPLORER_CHECK=1 and CHROME_PATH.
