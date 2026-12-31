@@ -1,5 +1,5 @@
-# Builds, checks and deploys the site to GitHub Pages, each night and at
-# each push to main.
+# Builds, checks and deploys the site to GitHub Pages, each Wednesday and at
+# each push to main. Each QDT repository has its own day for weekly jobs.
 #
 #   load-data: downloads the newest daily values with the USGS key. It is
 #              the only job that gets the key.
@@ -17,7 +17,7 @@ on:
     branches: [main]
   pull_request:
   schedule:
-    - cron: "23 9 * * *" # 09:23 UTC each day. USGS publishes the daily values of the day before.
+    - cron: "23 9 * * 3" # Wednesdays at 09:23 UTC. The newest daily value is from the day before.
   workflow_dispatch:
 
 concurrency:

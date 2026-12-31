@@ -1,6 +1,6 @@
 # Virginia Streamflow and Drought
 
-This showcase gives the drought status of each long-record USGS stream gage in Virginia every day. QDT calculates the percentiles with the USGS method, and proves that they agree with the USGS values.
+This showcase gives the drought status of each long-record USGS stream gage in Virginia. The site gets the newest daily values each week. QDT calculates the percentiles with the USGS method, and proves that they agree with the USGS values.
 
 **Live demo:** [quantdt.github.io/hydrology](https://quantdt.github.io/hydrology/)
 
@@ -52,11 +52,11 @@ If your network examines secure connections, run `pip install truststore`, and a
 
 | Workflow | When it runs | What it does |
 | --- | --- | --- |
-| `site.yml` | Each day at 09:23 UTC, at each push to `main`, and when you start it | The `load-data` job downloads the newest daily values with the key. The `site` job calculates the status without the key, builds the site and the explorer, checks them, and deploys them to GitHub Pages. |
+| `site.yml` | Each Wednesday at 09:23 UTC, at each push to `main`, and when you start it | The `load-data` job downloads the newest daily values with the key. The `site` job calculates the status without the key, builds the site and the explorer, checks them, and deploys them to GitHub Pages. |
 | `annual.yml` | Each year on November 15, when the code in `load/` changes, and when you start it | It selects the gages, downloads their full daily records, calculates the percentiles and compares them with the USGS values. It commits the results in `data/` to `main`, and then starts `site.yml`. |
 | `tests.yml` | At each push and each pull request | It runs the tests in `tests/`. The tests use no network. |
 | `docs-style.yml` | At each push and each pull request | It runs the STE check on the documents. |
-| `sbom.yml`, `secret-scan.yml` | At each push, and on a schedule | The SBOM and the secret scan from the template |
+| `sbom.yml`, `secret-scan.yml` | At each push. The secret scan also runs each Wednesday at 06:41 UTC. | The SBOM and the secret scan from the template |
 
 ## Folders
 
@@ -65,7 +65,7 @@ If your network examines secure connections, run `pip install truststore`, and a
 | `load/` | The Python data load and analysis |
 | `site/` | The R build of the static site, its styles and the build script |
 | `app/` | The theme, and the explorer app |
-| `data/` | The gages, the percentiles, the comparison with USGS and the map outlines. The annual load writes them. The nightly data goes to `data/raw/` and `data/site/`, which git ignores. |
+| `data/` | The gages, the percentiles, the comparison with USGS and the map outlines. The annual load writes them. The weekly data goes to `data/raw/` and `data/site/`, which git ignores. |
 | `tests/` | The tests of the data load and the analysis |
 | `spikes/` | The Shinylive load-time test of December 28, 2026 |
 

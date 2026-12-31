@@ -81,7 +81,7 @@ write_page <- function(site_dir, path, content, title, sheets, depth, current) {
     tags$meta(charset = "utf-8"),
     tags$meta(name = "viewport", content = "width=device-width, initial-scale=1"),
     tags$title(if (title == site_name) site_name else paste(title, "|", site_name)),
-    tags$meta(name = "description", content = "Streamflow percentiles and drought status at USGS stream gages in Virginia, updated each night."),
+    tags$meta(name = "description", content = "Streamflow percentiles and drought status at USGS stream gages in Virginia, updated each week."),
     lapply(sheets, function(s) tags$link(rel = "stylesheet", href = paste0(prefix, s)))
   )
   body <- tags$body(
@@ -379,7 +379,7 @@ method_page <- function(ctx) {
           tags$li(sprintf("It downloads the full daily record of each gage from the USGS Water Data APIs: %s values.", format(ctx$annual$daily_values, big.mark = ","))),
           tags$li(sprintf("hyswap %s calculates the 5th to the 95th percentile for each day of the year, from the approved values only. It uses the Weibull plotting position, i/(n+1).", ctx$annual$hyswap)),
           tags$li("It does this for the daily mean, and for the 7-day mean that ends on each day."),
-          tags$li("Each night, the site loads the newest values, with provisional values. It gives each value a percentile against the percentiles of its day of the year."),
+          tags$li("Each week, the site loads the newest values, with provisional values. It gives each value a percentile against the percentiles of its day of the year. The date at the top of the overview is the date of the newest values."),
           tags$li("The drought status uses the 7-day mean and the classes of USGS WaterWatch. Below the 5th percentile, the drought is severe. From the 5th to the 10th percentile, it is moderate. From the 10th to the 25th percentile, the flow is below normal. At or below the lowest value on record for the day, the drought is extreme.")
         )
       ),

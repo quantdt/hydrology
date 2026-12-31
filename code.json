@@ -1,6 +1,6 @@
 {
   "name": "Virginia Streamflow and Drought",
-  "description": "Daily drought status of the long-record USGS stream gages in Virginia, with percentiles that agree with the values that USGS publishes.",
+  "description": "Drought status of the long-record USGS stream gages in Virginia, updated each week, with percentiles that agree with the values that USGS publishes.",
   "organization": "Quantitative Data Technologies",
   "repositoryURL": "https://github.com/quantdt/hydrology",
   "homepageURL": "https://quantdt.github.io/hydrology/",
@@ -40,7 +40,7 @@
   },
   "date": {
     "created": "2026-12-28",
-    "lastModified": "2026-12-28",
-    "metadataLastUpdated": "2026-12-28"
+    "lastModified": "2026-12-31",
+    "metadataLastUpdated": "2026-12-31"
   }
 }
