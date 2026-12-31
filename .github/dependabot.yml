@@ -1,14 +1,17 @@
-# Weekly update checks for the GitHub Actions pins and the Python packages.
+# Weekly update checks for the GitHub Actions pins and the Python packages,
+# each Wednesday.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+      day: wednesday # each repository has its own day for weekly jobs
   - package-ecosystem: pip
     directory: /
     schedule:
       interval: weekly
+      day: wednesday
     ignore:
       # hyswap 1.0.1 needs pandas below 3. Remove this rule when hyswap
       # accepts pandas 3.
