@@ -115,9 +115,20 @@ try {
   const { frame, seconds } = await appFrame(page, "#compare_plot img", 240000);
   console.log(`The explorer showed its first chart after ${seconds.toFixed(1)} s`);
   // The outer page holds the app frame. Each frame needs a title (WCAG 4.1.2).
-  const untitled = await page.$$eval("iframe", (fs) => fs.filter((f) => !f.title).length);
-  if (untitled) {
-    console.log(`::error title=Explorer accessibility (outer page)::${untitled} frame(s) without a title attribute`);
+  // On December 31, 2026, one run found a frame without a title, and the next
+  // run did not. Shinylive's only frame has a title, so the other frame was
+  // there for a short time. For this reason, the check looks again after 5 s.
+  // A frame that stays without a title still fails, and the error shows it.
+  const untitledFrames = () =>
+    page.$$eval("iframe", (fs) => fs.filter((f) => !f.title).map((f) => f.outerHTML.slice(0, 160)));
+  let untitled = await untitledFrames();
+  if (untitled.length) {
+    console.log(`::warning title=Explorer accessibility (outer page)::A frame without a title, so look again after 5 s: ${untitled.join(" | ")}`);
+    await new Promise((r) => setTimeout(r, 5000));
+    untitled = await untitledFrames();
+  }
+  if (untitled.length) {
+    console.log(`::error title=Explorer accessibility (outer page)::${untitled.length} frame(s) without a title attribute: ${untitled.join(" | ")}`);
     failures += 1;
   }
   failures += await sourceLinks(page.mainFrame(), "outer page");
